@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ethereal Reader</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+    <!-- ePub.js and JSZip -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
+    <script src="https://fastly.jsdelivr.net/npm/epubjs/dist/epub.min.js"></script>
+    <!-- PWA Settings -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0ea5e9">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Service Worker Registration -->
+    <script>
+        // Temporary bypass to wipe existing service workers preventing dev logic updates
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function(registrations) {
+                for(let registration of registrations) {
+                    registration.unregister()
+                } 
+            });
+        }
+    </script>
+</head>
+<body data-theme="default">
+    <div id="app" class="app-container">
+        
+        <!-- View: Reader -->
+        <main id="view-reader" class="view reader-view active-view">
+            <header id="reader-top-bar" class="reader-top-bar">
+                <button id="btn-library-return" class="icon-btn"><i class="ph ph-arrow-left"></i></button>
+                <div class="chapter-title-container">
+                    <span id="chapter-title" class="chapter-title">Ethereal Reader</span>
+                </div>
+                <button id="btn-page-settings" class="icon-btn"><i class="ph ph-text-aa"></i></button>
+            </header>
+
+            <div id="viewer" class="viewer-container">
+                <div id="empty-state" class="empty-state">
+                    <i class="ph ph-books ph-custom-huge"></i>
+                    <h2>No Book Selected</h2>
+                    <p>Go to your library to open a book or import a new one.</p>
+                </div>
+            </div>
+
+            <!-- Page Settings Modal -->
+            <div id="settings-modal" class="modal hidden">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3>Display Settings</h3>
+                        <button id="btn-close-settings" class="icon-btn"><i class="ph ph-x"></i></button>
+                    </div>
+                    <div class="modal-body">
+                        <h4>Themes</h4>
+                        <div class="theme-grid">
+                            <button data-set-theme="default" class="theme-card">Light</button>
+                            <button data-set-theme="paperwhite" class="theme-card">Paperwhite</button>
+                            <button data-set-theme="sepia" class="theme-card">Sepia</button>
+                            <button data-set-theme="dark" class="theme-card">Dark</button>
+                        </div>
+                        
+                        <h4>Font Size</h4>
+                        <div class="font-controls">
+                            <button id="btn-font-decrease" class="icon-btn"><i class="ph ph-minus"></i></button>
+                            <span id="font-size-display">100%</span>
+                            <button id="btn-font-increase" class="icon-btn"><i class="ph ph-plus"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <footer id="reader-bottom-bar" class="reader-bottom-bar">
+                <button id="btn-prev" class="nav-btn"><i class="ph ph-caret-left"></i></button>
+                <span id="progress-percentage" class="progress-percentage">...</span>
+                <button id="btn-next" class="nav-btn"><i class="ph ph-caret-right"></i></button>
+            </footer>
+        </main>
+
+        <!-- View: Library (Home) -->
+        <div id="view-library" class="view library-view hidden">
+            <header class="main-header">
+                <div class="logo">
+                    <i class="ph ph-book-open-text"></i>
+                    <h1>Library</h1>
+                </div>
+            </header>
+
+            <div class="library-content">
+                <!-- Local Import Section -->
+                <section class="import-section">
+                    <h2>Import local files</h2>
+                    <div id="drop-zone" class="drop-zone">
+                        <i class="ph ph-upload-simple"></i>
+                        <p>Drag & Drop an EPUB file here</p>
+                        <span>or</span>
+                        <button class="btn-primary" onclick="document.getElementById('file-upload').click()">Browse Files</button>
+                        <input type="file" id="file-upload" accept=".epub" class="hidden">
+                    </div>
+                </section>
+
+                <hr class="divider">
+
+                <!-- Cloud Search Section -->
+                <section class="search-section">
+                    <h2>Find Free Books</h2>
+                    <div class="search-container">
+                        <i class="ph ph-magnifying-glass"></i>
+                        <input type="text" id="library-search" placeholder="Search by title or author..." autocomplete="off">
+                    </div>
+                    <div id="search-results" class="search-results"></div>
+                </section>
+                
+                <hr class="divider">
+
+                <!-- Recent Books (Placeholder for LocalForage Integration) -->
+                <section class="recent-section">
+                    <h2>My Books</h2>
+                    <div id="recent-books-list" class="recent-books-list">
+                        <p class="text-muted">No books downloaded yet.</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- App Bottom Navigation (Visible only outside reader) -->
+        <nav id="app-bottom-nav" class="app-bottom-nav hidden">
+            <button class="nav-item active" data-target="view-library">
+                <i class="ph ph-books"></i>
+                <span>Library</span>
+            </button>
+            <button class="nav-item" data-target="view-reader">
+                <i class="ph ph-book-open"></i>
+                <span>Reader</span>
+            </button>
+        </nav>
+
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
+    <script src="app.js?v=3"></script>
+</body>
+</html>
